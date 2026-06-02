@@ -41,23 +41,23 @@ The application automatically detects the runtime environment and displays a cus
 ### Build
 
 ```bash
-go build -o helloworld-universal helloworld-universal.go
+go build -o helloworld helloworld.go
 ```
 
 ### Run Locally
 
 ```bash
 # Basic run (defaults to port 8080)
-./helloworld-universal
+./helloworld
 
 # Custom port
-PORT=3000 ./helloworld-universal
+PORT=3000 ./helloworld
 
 # With custom message
-TARGET="Developer" ./helloworld-universal
+TARGET="Developer" ./helloworld
 
 # With debug output
-DEBUG=true ./helloworld-universal
+DEBUG=true ./helloworld
 ```
 
 Access the application at `http://localhost:8080` (or your configured port).
@@ -70,7 +70,7 @@ Access the application at `http://localhost:8080` (or your configured port).
 
 ```bash
 # On your VSI, build the application
-go build -o helloworld-universal helloworld-universal.go
+go build -o helloworld helloworld.go
 
 # Create a systemd service file
 sudo tee /etc/systemd/system/helloworld.service > /dev/null <<EOF
@@ -85,7 +85,7 @@ WorkingDirectory=/opt/helloworld
 Environment="PORT=8080"
 Environment="APP_NAME=helloworld-vsi"
 Environment="APP_VERSION=1.0.0"
-ExecStart=/opt/helloworld/helloworld-universal
+ExecStart=/opt/helloworld/helloworld
 Restart=always
 RestartSec=10
 
@@ -104,8 +104,8 @@ sudo systemctl status helloworld
 
 ```bash
 # Create Dockerfile (see Docker section below)
-docker build -t helloworld-universal .
-docker run -d -p 8080:8080 --name helloworld helloworld-universal
+docker build -t helloworld .
+docker run -d -p 8080:8080 --name helloworld helloworld
 ```
 
 ### 2. IBM Cloud Code Engine
@@ -115,13 +115,13 @@ docker run -d -p 8080:8080 --name helloworld helloworld-universal
 ```bash
 # Build and push to container registry
 ibmcloud cr login
-docker build -t us.icr.io/<namespace>/helloworld-universal:latest .
-docker push us.icr.io/<namespace>/helloworld-universal:latest
+docker build -t us.icr.io/<namespace>/helloworld:latest .
+docker push us.icr.io/<namespace>/helloworld:latest
 
 # Deploy to Code Engine
 ibmcloud ce application create \
-  --name helloworld-universal \
-  --image us.icr.io/<namespace>/helloworld-universal:latest \
+  --name helloworld \
+  --image us.icr.io/<namespace>/helloworld:latest \
   --port 8080 \
   --min-scale 1 \
   --max-scale 10 \
@@ -135,7 +135,7 @@ ibmcloud ce application create \
 ```bash
 ibmcloud ce job create \
   --name helloworld-job \
-  --image us.icr.io/<namespace>/helloworld-universal:latest \
+  --image us.icr.io/<namespace>/helloworld:latest \
   --env JOB_INDEX=0 \
   --env JOB_ARRAY_SIZE=1 \
   --env JOB_MODE=task
@@ -152,9 +152,9 @@ Create a `Dockerfile`:
 FROM golang:1.21-alpine AS builder
 
 WORKDIR /app
-COPY helloworld-universal.go .
+COPY helloworld.go .
 
-RUN go build -o helloworld-universal helloworld-universal.go
+RUN go build -o helloworld helloworld.go
 
 FROM alpine:latest
 
@@ -162,7 +162,7 @@ RUN apk --no-cache add ca-certificates curl
 
 WORKDIR /root/
 
-COPY --from=builder /app/helloworld-universal .
+COPY --from=builder /app/helloworld .
 
 EXPOSE 8080
 
@@ -172,8 +172,8 @@ CMD ["./helloworld-universal"]
 Build and run:
 
 ```bash
-docker build -t helloworld-universal .
-docker run -p 8080:8080 -e TARGET="Docker" helloworld-universal
+docker build -t helloworld .
+docker run -p 8080:8080 -e TARGET="Docker" helloworld
 ```
 
 ### 4. Kubernetes
@@ -184,7 +184,7 @@ Create a `deployment.yaml`:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: helloworld-universal
+  name: helloworld
 spec:
   replicas: 2
   selector:
@@ -197,7 +197,7 @@ spec:
     spec:
       containers:
       - name: helloworld
-        image: helloworld-universal:latest
+        image: helloworld:latest
         ports:
         - containerPort: 8080
         env:
